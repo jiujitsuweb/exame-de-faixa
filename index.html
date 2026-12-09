@@ -1,0 +1,240 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101216">
+  <meta name="description" content="JBS SPORTE - Plataforma de estudos para exame de faixa de Jiu-Jitsu.">
+  <title>JBS SPORTE | Exame de Faixa</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- MENU -->
+  <header class="topbar">
+    <a href="#" class="brand">JBS <span>SPORTE</span></a>
+    <button class="menu-button" id="menuButton" aria-label="Abrir menu">☰</button>
+    <nav id="menu">
+      <button id="adminButton">Painel ADM</button>
+      <button id="scheduleButton">Horários</button>
+      <button id="aboutButton">Sobre o projeto</button>
+      <button id="logoutButton" class="hidden">Sair</button>
+    </nav>
+  </header>
+
+  <!-- LOGIN -->
+  <main id="loginScreen" class="login-screen">
+    <div class="login-card">
+      <div class="logo-mark">JBS</div>
+      <h1>JBS <span>SPORTE</span></h1>
+      <p class="subtitle">EXAME DE FAIXA</p>
+      <div class="gold-line"></div>
+
+      <p class="welcome">
+        Seja bem-vindo! Prepare-se, estude e evolua.
+        Sua próxima graduação começa pelo conhecimento.
+      </p>
+
+      <form id="loginForm">
+        <label for="studentName">Seu nome completo</label>
+        <input id="studentName" type="text" placeholder="Digite seu nome" required maxlength="80">
+
+        <label for="studentBelt">Sua faixa atual</label>
+        <select id="studentBelt" required>
+          <option value="">Selecione sua faixa</option>
+          <option>Cinza</option>
+          <option>Amarela</option>
+          <option>Laranja</option>
+          <option>Verde</option>
+          <option>Azul</option>
+          <option>Roxa</option>
+        </select>
+
+        <label for="studentAge">Sua idade</label>
+        <input id="studentAge" type="number" placeholder="Digite sua idade" min="1" max="100" required>
+
+        <button class="primary-button" type="submit">ENTRAR NA PLATAFORMA →</button>
+      </form>
+
+      <p class="login-footer">JIU-JITSU • DISCIPLINA • CONHECIMENTO</p>
+    </div>
+  </main>
+
+  <!-- SITE DOS ALUNOS -->
+  <main id="appScreen" class="hidden">
+
+    <section class="hero">
+      <div class="hero-content">
+        <span class="eyebrow">PLATAFORMA DE ESTUDOS</span>
+        <h1>EXAME DE <span>FAIXA</span></h1>
+        <p>O conhecimento também faz parte da sua evolução no tatame.</p>
+        <div class="student-welcome">
+          Olá, <strong id="welcomeName"></strong>!
+          <span id="welcomeBelt"></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="notice-section">
+      <div class="notice-card">
+        <div class="notice-icon">⚠</div>
+        <div>
+          <h3>SEGURANÇA EM PRIMEIRO LUGAR</h3>
+          <p>
+            Esta plataforma é destinada exclusivamente ao estudo e à revisão
+            das perguntas e respostas fornecidas pelo professor. Técnicas,
+            golpes, estrangulamentos, quedas e qualquer movimento de combate
+            devem ser aprendidos e praticados somente sob a orientação direta
+            do professor. Não tente executar técnicas sem supervisão, pois
+            isso pode provocar acidentes e lesões, especialmente quando
+            não correspondem ao seu nível de graduação.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="study-section" id="study">
+      <div class="section-heading">
+        <span class="eyebrow">SEU MATERIAL DE ESTUDO</span>
+        <h2>Escolha uma <span>graduação</span></h2>
+        <p>Todas as faixas estão disponíveis para todos os atletas.</p>
+      </div>
+
+      <div id="beltGrid" class="belt-grid"></div>
+
+      <div id="questionsArea" class="questions-area hidden">
+        <div class="questions-header">
+          <button id="backButton" class="back-button">← Voltar às faixas</button>
+          <h2 id="selectedBeltTitle"></h2>
+          <p>Toque em uma pergunta para revelar a resposta.</p>
+        </div>
+        <div id="questionsList"></div>
+        <p id="emptyMessage" class="empty-message hidden">
+          Ainda não existem perguntas cadastradas nesta faixa.
+          Aguarde o professor adicionar o conteúdo.
+        </p>
+      </div>
+    </section>
+
+    <section class="schedule-section" id="schedule">
+      <div class="section-heading">
+        <span class="eyebrow">ORGANIZE SUA ROTINA</span>
+        <h2>Horários de <span>treino</span></h2>
+        <p>Confira os dias e horários das aulas.</p>
+      </div>
+
+      <div class="schedule-grid">
+        <article class="day-card">
+          <h3>SEGUNDA-FEIRA</h3>
+          <p>☀ Manhã <strong>09:00 às 10:00</strong></p>
+          <p>🌤 Tarde <strong>16:00 às 17:00</strong></p>
+          <p>🌙 Noite <strong>18:00 às 19:00</strong></p>
+        </article>
+        <article class="day-card">
+          <h3>QUARTA-FEIRA</h3>
+          <p>☀ Manhã <strong>09:00 às 10:00</strong></p>
+          <p>🌤 Tarde <strong>16:00 às 17:00</strong></p>
+          <p>🌙 Noite <strong>18:00 às 19:00</strong></p>
+        </article>
+        <article class="day-card">
+          <h3>SEXTA-FEIRA</h3>
+          <p>☀ Manhã <strong>09:00 às 10:00</strong></p>
+          <p>🌤 Tarde <strong>16:00 às 17:00</strong></p>
+          <p>🌙 Noite <strong>18:00 às 19:00</strong></p>
+        </article>
+      </div>
+    </section>
+
+    <section class="about-section" id="about">
+      <span class="eyebrow">NOSSO OBJETIVO</span>
+      <h2>Estudar também é <span>evoluir.</span></h2>
+      <p>
+        O JBS SPORTE — EXAME DE FAIXA foi desenvolvido para auxiliar
+        os atletas da academia na preparação teórica para os exames
+        de graduação. O conteúdo apresentado é baseado nas perguntas
+        e respostas disponibilizadas pelo professor.
+      </p>
+      <p>
+        A plataforma é uma ferramenta complementar de estudo e não
+        substitui as aulas, as orientações do professor ou a avaliação
+        presencial de graduação.
+      </p>
+    </section>
+
+  </main>
+
+  <!-- PAINEL ADMINISTRATIVO -->
+  <div id="adminModal" class="modal hidden">
+    <div class="modal-card">
+      <button class="close-button" id="closeAdmin">✕</button>
+
+      <div id="adminLogin">
+        <span class="eyebrow">ÁREA RESTRITA</span>
+        <h2>Painel <span>ADM</span></h2>
+        <p>Digite a senha administrativa para continuar.</p>
+        <form id="adminLoginForm">
+          <input type="password" id="adminPassword" placeholder="Senha administrativa" required>
+          <button class="primary-button" type="submit">ACESSAR PAINEL</button>
+        </form>
+        <p id="adminError" class="error-message"></p>
+      </div>
+
+      <div id="adminDashboard" class="hidden">
+        <span class="eyebrow">GERENCIAMENTO DA PLATAFORMA</span>
+        <h2>Painel <span>ADM</span></h2>
+
+        <div class="admin-tabs">
+          <button class="tab-button active" data-tab="addTab">Perguntas</button>
+          <button class="tab-button" data-tab="studentsTab">Alunos</button>
+        </div>
+
+        <div id="addTab" class="admin-tab">
+          <h3>Adicionar pergunta</h3>
+
+          <form id="questionForm">
+            <label for="questionBelt">Selecione a faixa</label>
+            <select id="questionBelt" required>
+              <option value="">Escolha a faixa</option>
+              <option>Cinza</option>
+              <option>Amarela</option>
+              <option>Laranja</option>
+              <option>Verde</option>
+              <option>Azul</option>
+              <option>Roxa</option>
+            </select>
+
+            <label for="questionText">Pergunta</label>
+            <textarea id="questionText" placeholder="Ex.: O que é o Jiu-Jitsu?" required maxlength="500"></textarea>
+
+            <label for="answerText">Resposta</label>
+            <textarea id="answerText" placeholder="Digite a resposta..." required maxlength="3000"></textarea>
+
+            <button class="primary-button" type="submit">+ SALVAR PERGUNTA</button>
+          </form>
+
+          <p id="saveMessage" class="success-message"></p>
+
+          <h3 class="admin-subtitle">Perguntas cadastradas</h3>
+          <div id="adminQuestions"></div>
+        </div>
+
+        <div id="studentsTab" class="admin-tab hidden">
+          <h3>Alunos cadastrados</h3>
+          <p class="small-note">Cadastros realizados neste dispositivo.</p>
+          <div id="studentsList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <h2>JBS <span>SPORTE</span></h2>
+    <p>EXAME DE FAIXA • JIU-JITSU</p>
+    <p class="copyright">Conhecimento, respeito e evolução.</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+        </html>
+        
