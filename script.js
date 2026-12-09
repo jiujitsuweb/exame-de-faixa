@@ -8,29 +8,20 @@ const BELTS = [
   { name: "Roxa", color: "#874bc2" }
 ];
 
-const ADMIN_PASSWORD = "bjj";
+const db = window.supabaseClient;
+
+if (!db) {
+  alert("Erro ao conectar ao Supabase. Confira o arquivo supabase.js.");
+  throw new Error("Supabase não inicializado.");
+}
 
 const KEYS = {
-  questions: "jbs_questions",
-  students: "jbs_students",
   session: "jbs_session"
 };
 
-function loadData(key, fallback = []) {
-  try {
-    return JSON.parse(localStorage.getItem(key)) || fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function saveData(key, value) {
-  localStorage.setItem(key, JSON.stringify(value));
-}
-
-let questions = loadData(KEYS.questions);
-let students = loadData(KEYS.students);
+let questions = [];
 let currentBelt = null;
+let adminAuthenticated = false;
 
 // ELEMENTOS
 const loginScreen = document.getElementById("loginScreen");
@@ -54,37 +45,86 @@ function safeText(value) {
   })[char]);
 }
 
-// LOGIN DO ALUNO
-document.getElementById("loginForm").addEventListener("submit", event => {
+// MENSAGENS DE ERRO
+function showError(message) {
+  alert(message);
+}
+
+// CARREGAR PERGUNTAS DO SUPABASE
+async function loadQuestions() {
+  const { data, error } = await db
+    .from("perguntas")
+    .select("*")
+    .order("criado_em", { ascending: true });
+
+  if (error) {
+    console.error(error);
+    showError("Não foi possível carregar as perguntas.");
+    return;
+  }
+
+  questions = data || [];
+  renderBelts();
+
+  if (currentBelt) {
+    renderQuestions();
+  }
+}
+
+// CADASTRO DO ALUNO
+document.getElementById("loginForm").addEventListener("submit", async event => {
   event.preventDefault();
+
+  const button = event.target.querySelector('button[type="submit"]');
+  button.disabled = true;
 
   const name = document.getElementById("studentName").value.trim();
   const belt = document.getElementById("studentBelt").value;
   const age = Number(document.getElementById("studentAge").value);
 
-  if (!name || !BELTS.some(item => item.name === belt) ||
-      !Number.isInteger(age) || age < 1 || age > 100) {
-    alert("Confira os dados informados.");
+  if (
+    !name ||
+    !BELTS.some(item => item.name === belt) ||
+    !Number.isInteger(age) ||
+    age < 3 ||
+    age > 100
+  ) {
+    showError("Confira os dados informados.");
+    button.disabled = false;
+    return;
+  }
+
+  const { data, error } = await db
+    .from("alunos")
+    .insert({
+      nome: name,
+      faixa: belt,
+      idade: age
+    })
+    .select()
+    .single();
+
+  button.disabled = false;
+
+  if (error) {
+    console.error(error);
+    showError("Não foi possível cadastrar. Tente novamente.");
     return;
   }
 
   const student = {
-    id: Date.now().toString(),
-    name,
-    belt,
-    age,
-    date: new Date().toLocaleString("pt-BR")
+    id: data.id,
+    name: data.nome,
+    belt: data.faixa,
+    age: data.idade
   };
-
-  students = loadData(KEYS.students);
-  students.push(student);
-  saveData(KEYS.students, students);
 
   sessionStorage.setItem(KEYS.session, JSON.stringify(student));
 
   showApp(student);
 });
 
+// MOSTRAR PLATAFORMA
 function showApp(student) {
   loginScreen.classList.add("hidden");
   appScreen.classList.remove("hidden");
@@ -95,11 +135,10 @@ function showApp(student) {
   document.getElementById("logoutButton").classList.remove("hidden");
 
   renderBelts();
-
   window.scrollTo(0, 0);
 }
 
-// MANTER SESSÃO NESTA ABA
+// RESTAURAR SESSÃO DO ALUNO
 try {
   const savedSession = JSON.parse(sessionStorage.getItem(KEYS.session));
 
@@ -116,12 +155,12 @@ document.getElementById("logoutButton").addEventListener("click", () => {
   location.reload();
 });
 
-// MOSTRAR AS FAIXAS
+// MOSTRAR FAIXAS
 function renderBelts() {
   beltGrid.innerHTML = "";
 
   BELTS.forEach(belt => {
-    const count = questions.filter(q => q.belt === belt.name).length;
+    const count = questions.filter(q => q.faixa === belt.name).length;
 
     const button = document.createElement("button");
     button.className = "belt-card";
@@ -129,7 +168,7 @@ function renderBelts() {
     button.innerHTML = `
       <span class="belt-strip" style="background:${belt.color}"></span>
       <span>
-        <strong>${belt.name}</strong>
+        <strong>${safeText(belt.name)}</strong>
         <small>${count} perguntas cadastradas</small>
       </span>
     `;
@@ -140,7 +179,7 @@ function renderBelts() {
   });
 }
 
-// ABRIR UMA FAIXA
+// ABRIR FAIXA
 function openBelt(beltName) {
   currentBelt = beltName;
 
@@ -152,7 +191,10 @@ function openBelt(beltName) {
 
   renderQuestions();
 
-  questionsArea.scrollIntoView({ behavior: "smooth", block: "start" });
+  questionsArea.scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
 }
 
 // VOLTAR
@@ -162,11 +204,9 @@ document.getElementById("backButton").addEventListener("click", () => {
   currentBelt = null;
 });
 
-// PERGUNTAS E RESPOSTAS
+// MOSTRAR PERGUNTAS
 function renderQuestions() {
-  questions = loadData(KEYS.questions);
-
-  const filtered = questions.filter(q => q.belt === currentBelt);
+  const filtered = questions.filter(q => q.faixa === currentBelt);
 
   questionsList.innerHTML = "";
 
@@ -185,13 +225,13 @@ function renderQuestions() {
 
     toggle.innerHTML = `
       <span class="question-number">${String(index + 1).padStart(2, "0")}.</span>
-      <span class="question-text">${safeText(question.question)}</span>
+      <span class="question-text">${safeText(question.pergunta)}</span>
       <span class="question-arrow">+</span>
     `;
 
     const answer = document.createElement("div");
     answer.className = "question-answer hidden";
-    answer.textContent = question.answer;
+    answer.textContent = question.resposta;
 
     toggle.addEventListener("click", () => {
       const isClosed = answer.classList.contains("hidden");
@@ -203,49 +243,118 @@ function renderQuestions() {
         isClosed ? "−" : "+";
     });
 
-    item.appendChild(toggle);
-    item.appendChild(answer);
-
+    item.append(toggle, answer);
     questionsList.appendChild(item);
   });
 }
 
-// ABRIR PAINEL ADM
-document.getElementById("adminButton").addEventListener("click", () => {
+// ABRIR PAINEL ADMINISTRATIVO
+document.getElementById("adminButton").addEventListener("click", async () => {
   adminModal.classList.remove("hidden");
+  document.getElementById("menu").classList.remove("open");
+
   adminLogin.classList.remove("hidden");
   adminDashboard.classList.add("hidden");
-  document.getElementById("adminPassword").value = "";
+
   document.getElementById("adminError").textContent = "";
-  document.getElementById("menu").classList.remove("open");
+
+  await checkAdminSession();
 });
+
+// ADICIONAR CAMPO DE E-MAIL AO LOGIN ADMINISTRATIVO
+const adminLoginForm = document.getElementById("adminLoginForm");
+
+const emailInput = document.createElement("input");
+emailInput.type = "email";
+emailInput.id = "adminEmail";
+emailInput.placeholder = "E-mail administrativo";
+emailInput.autocomplete = "username";
+emailInput.required = true;
+
+document.getElementById("adminPassword").autocomplete = "current-password";
+adminLoginForm.insertBefore(
+  emailInput,
+  document.getElementById("adminPassword")
+);
+
+// VERIFICAR SE A CONTA É ADMINISTRADORA
+async function checkAdminSession() {
+  const { data: sessionData } = await db.auth.getSession();
+
+  if (!sessionData.session) return;
+
+  const { data, error } = await db
+    .from("administradores")
+    .select("user_id")
+    .eq("user_id", sessionData.session.user.id)
+    .maybeSingle();
+
+  if (error || !data) return;
+
+  adminAuthenticated = true;
+  await openAdminDashboard();
+}
+
+// LOGIN ADMINISTRATIVO
+adminLoginForm.addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const errorMessage = document.getElementById("adminError");
+  const button = adminLoginForm.querySelector('button[type="submit"]');
+
+  const email = document.getElementById("adminEmail").value.trim();
+  const password = document.getElementById("adminPassword").value;
+
+  button.disabled = true;
+  errorMessage.textContent = "Verificando acesso...";
+
+  const { data, error } = await db.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  button.disabled = false;
+
+  if (error) {
+    console.error(error);
+    errorMessage.textContent = "E-mail ou senha incorretos.";
+    return;
+  }
+
+  const { data: admin, error: adminError } = await db
+    .from("administradores")
+    .select("user_id")
+    .eq("user_id", data.user.id)
+    .maybeSingle();
+
+  if (adminError || !admin) {
+    await db.auth.signOut();
+    errorMessage.textContent = "Esta conta não tem permissão de administrador.";
+    return;
+  }
+
+  adminAuthenticated = true;
+  await openAdminDashboard();
+});
+
+// ABRIR PAINEL
+async function openAdminDashboard() {
+  adminLogin.classList.add("hidden");
+  adminDashboard.classList.remove("hidden");
+
+  await loadQuestions();
+  await renderAdminQuestions();
+  await renderStudents();
+}
 
 // FECHAR PAINEL
 document.getElementById("closeAdmin").addEventListener("click", () => {
   adminModal.classList.add("hidden");
 });
 
-// SENHA ADM
-document.getElementById("adminLoginForm").addEventListener("submit", event => {
-  event.preventDefault();
-
-  const password = document.getElementById("adminPassword").value;
-
-  if (password === ADMIN_PASSWORD) {
-    adminLogin.classList.add("hidden");
-    adminDashboard.classList.remove("hidden");
-
-    renderAdminQuestions();
-    renderStudents();
-  } else {
-    document.getElementById("adminError").textContent =
-      "Senha incorreta. Tente novamente.";
-  }
-});
-
-// ABAS DO ADM
+// ABAS ADMINISTRATIVAS
 document.querySelectorAll(".tab-button").forEach(button => {
-  button.addEventListener("click", () => {
+  button.addEventListener("click", async () => {
     document.querySelectorAll(".tab-button").forEach(tab => {
       tab.classList.remove("active");
     });
@@ -257,58 +366,74 @@ document.querySelectorAll(".tab-button").forEach(button => {
     button.classList.add("active");
 
     document.getElementById(button.dataset.tab).classList.remove("hidden");
+
+    if (button.dataset.tab === "studentsTab") {
+      await renderStudents();
+    }
   });
 });
 
-// CADASTRAR PERGUNTAS
-document.getElementById("questionForm").addEventListener("submit", event => {
+// CADASTRAR PERGUNTA
+document.getElementById("questionForm").addEventListener("submit", async event => {
   event.preventDefault();
+
+  if (!adminAuthenticated) {
+    showError("Entre como administrador primeiro.");
+    return;
+  }
+
+  const button = event.target.querySelector('button[type="submit"]');
+  button.disabled = true;
 
   const belt = document.getElementById("questionBelt").value;
   const question = document.getElementById("questionText").value.trim();
   const answer = document.getElementById("answerText").value.trim();
 
-  if (!BELTS.some(item => item.name === belt) ||
-      !question || !answer) {
-    alert("Preencha todos os campos corretamente.");
+  if (
+    !BELTS.some(item => item.name === belt) ||
+    !question ||
+    !answer
+  ) {
+    showError("Preencha todos os campos corretamente.");
+    button.disabled = false;
     return;
   }
 
-  questions = loadData(KEYS.questions);
+  const { error } = await db
+    .from("perguntas")
+    .insert({
+      faixa: belt,
+      pergunta: question,
+      resposta: answer
+    });
 
-  questions.push({
-    id: Date.now().toString() + Math.random().toString(36).slice(2),
-    belt,
-    question,
-    answer,
-    createdAt: new Date().toISOString()
-  });
+  button.disabled = false;
 
-  saveData(KEYS.questions, questions);
+  if (error) {
+    console.error(error);
+    showError("Não foi possível salvar a pergunta.");
+    return;
+  }
 
   event.target.reset();
 
   document.getElementById("saveMessage").textContent =
     "✓ Pergunta adicionada com sucesso!";
 
-  renderAdminQuestions();
-  renderBelts();
-
-  if (currentBelt === belt) {
-    renderQuestions();
-  }
+  await loadQuestions();
+  await renderAdminQuestions();
 
   setTimeout(() => {
     document.getElementById("saveMessage").textContent = "";
   }, 3500);
 });
 
-// LISTA DE PERGUNTAS NO ADM
-function renderAdminQuestions() {
-  questions = loadData(KEYS.questions);
-
+// LISTA DE PERGUNTAS NO PAINEL
+async function renderAdminQuestions() {
   const container = document.getElementById("adminQuestions");
   container.innerHTML = "";
+
+  if (!adminAuthenticated) return;
 
   if (questions.length === 0) {
     container.textContent = "Nenhuma pergunta cadastrada ainda.";
@@ -316,7 +441,7 @@ function renderAdminQuestions() {
   }
 
   BELTS.forEach(belt => {
-    const filtered = questions.filter(q => q.belt === belt.name);
+    const filtered = questions.filter(q => q.faixa === belt.name);
 
     if (filtered.length === 0) return;
 
@@ -329,30 +454,31 @@ function renderAdminQuestions() {
       item.className = "admin-question";
 
       const title = document.createElement("strong");
-      title.textContent = `${index + 1}. ${q.question}`;
+      title.textContent = `${index + 1}. ${q.pergunta}`;
 
       const answer = document.createElement("p");
-      answer.textContent = q.answer;
+      answer.textContent = q.resposta;
 
       const remove = document.createElement("button");
       remove.className = "delete-button";
       remove.textContent = "Excluir pergunta";
 
-      remove.addEventListener("click", () => {
+      remove.addEventListener("click", async () => {
         if (!confirm("Deseja realmente excluir esta pergunta?")) return;
 
-        questions = loadData(KEYS.questions).filter(
-          question => question.id !== q.id
-        );
+        const { error } = await db
+          .from("perguntas")
+          .delete()
+          .eq("id", q.id);
 
-        saveData(KEYS.questions, questions);
-
-        renderAdminQuestions();
-        renderBelts();
-
-        if (currentBelt === belt.name) {
-          renderQuestions();
+        if (error) {
+          console.error(error);
+          showError("Não foi possível excluir a pergunta.");
+          return;
         }
+
+        await loadQuestions();
+        await renderAdminQuestions();
       });
 
       item.append(title, answer, remove);
@@ -361,25 +487,43 @@ function renderAdminQuestions() {
   });
 }
 
-// LISTA DE ALUNOS NO ADM
-function renderStudents() {
-  students = loadData(KEYS.students);
-
+// LISTA DE ALUNOS NO PAINEL
+async function renderStudents() {
   const container = document.getElementById("studentsList");
   container.innerHTML = "";
 
-  if (students.length === 0) {
-    container.textContent = "Nenhum aluno cadastrado neste dispositivo.";
+  if (!adminAuthenticated) {
+    container.textContent = "Acesso restrito ao administrador.";
     return;
   }
 
-  students.slice().reverse().forEach(student => {
+  const { data: students, error } = await db
+    .from("alunos")
+    .select("*")
+    .order("criado_em", { ascending: false });
+
+  if (error) {
+    console.error(error);
+    container.textContent = "Não foi possível carregar os alunos.";
+    return;
+  }
+
+  if (!students || students.length === 0) {
+    container.textContent = "Nenhum aluno cadastrado ainda.";
+    return;
+  }
+
+  students.forEach(student => {
     const item = document.createElement("div");
     item.className = "student-row";
 
+    const date = student.criado_em
+      ? new Date(student.criado_em).toLocaleString("pt-BR")
+      : "";
+
     item.textContent =
-      `${student.name} | ${student.age} anos | ` +
-      `Faixa ${student.belt} | ${student.date}`;
+      `${student.nome} | ${student.idade} anos | ` +
+      `Faixa ${student.faixa} | ${date}`;
 
     container.appendChild(item);
   });
@@ -393,10 +537,18 @@ document.getElementById("menuButton").addEventListener("click", () => {
 // NAVEGAÇÃO
 document.getElementById("scheduleButton").addEventListener("click", () => {
   document.getElementById("menu").classList.remove("open");
-  document.getElementById("schedule").scrollIntoView({ behavior: "smooth" });
+  document.getElementById("schedule").scrollIntoView({
+    behavior: "smooth"
+  });
 });
 
 document.getElementById("aboutButton").addEventListener("click", () => {
   document.getElementById("menu").classList.remove("open");
-  document.getElementById("about").scrollIntoView({ behavior: "smooth" });
+  document.getElementById("about").scrollIntoView({
+    behavior: "smooth"
+  });
 });
+
+// INICIALIZAÇÃO
+loadQuestions();
+        
