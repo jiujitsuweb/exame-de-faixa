@@ -58,8 +58,8 @@ async function loadQuestions() {
     .order("criado_em", { ascending: true });
 
   if (error) {
-    console.error(error);
-    showError("Não foi possível carregar as perguntas.");
+    console.error("Erro ao carregar perguntas:", error);
+    showError("Não foi possível carregar as perguntas: " + error.message);
     return;
   }
 
@@ -94,29 +94,27 @@ document.getElementById("loginForm").addEventListener("submit", async event => {
     return;
   }
 
-  const { data, error } = await db
+  // INSERIR SEM CONSULTAR O REGISTRO
+  const { error } = await db
     .from("alunos")
     .insert({
       nome: name,
       faixa: belt,
       idade: age
-    })
-    .select()
-    .single();
+    });
 
   button.disabled = false;
 
   if (error) {
-    console.error(error);
-    showError("Não foi possível cadastrar. Tente novamente.");
+    console.error("Erro no cadastro:", error);
+    showError("Erro ao cadastrar: " + error.message);
     return;
   }
 
   const student = {
-    id: data.id,
-    name: data.nome,
-    belt: data.faixa,
-    age: data.idade
+    name: name,
+    belt: belt,
+    age: age
   };
 
   sessionStorage.setItem(KEYS.session, JSON.stringify(student));
@@ -272,6 +270,7 @@ emailInput.autocomplete = "username";
 emailInput.required = true;
 
 document.getElementById("adminPassword").autocomplete = "current-password";
+
 adminLoginForm.insertBefore(
   emailInput,
   document.getElementById("adminPassword")
@@ -316,7 +315,7 @@ adminLoginForm.addEventListener("submit", async event => {
   button.disabled = false;
 
   if (error) {
-    console.error(error);
+    console.error("Erro no login:", error);
     errorMessage.textContent = "E-mail ou senha incorretos.";
     return;
   }
@@ -410,8 +409,8 @@ document.getElementById("questionForm").addEventListener("submit", async event =
   button.disabled = false;
 
   if (error) {
-    console.error(error);
-    showError("Não foi possível salvar a pergunta.");
+    console.error("Erro ao salvar pergunta:", error);
+    showError("Não foi possível salvar a pergunta: " + error.message);
     return;
   }
 
@@ -472,8 +471,8 @@ async function renderAdminQuestions() {
           .eq("id", q.id);
 
         if (error) {
-          console.error(error);
-          showError("Não foi possível excluir a pergunta.");
+          console.error("Erro ao excluir pergunta:", error);
+          showError("Não foi possível excluir a pergunta: " + error.message);
           return;
         }
 
@@ -503,7 +502,7 @@ async function renderStudents() {
     .order("criado_em", { ascending: false });
 
   if (error) {
-    console.error(error);
+    console.error("Erro ao carregar alunos:", error);
     container.textContent = "Não foi possível carregar os alunos.";
     return;
   }
@@ -551,4 +550,4 @@ document.getElementById("aboutButton").addEventListener("click", () => {
 
 // INICIALIZAÇÃO
 loadQuestions();
-        
+                   
